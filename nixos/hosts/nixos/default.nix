@@ -5,7 +5,14 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [
+    ./hardware-configuration.nix
+    ../../modules/workstation.nix # boot, desktop, network, GUI apps
+  ];
+
+  # The NixOS release of the first install of this system : the default settings for stateful data (file locations,
+  # database versions...). Leave it, even after upgrading (see `man configuration.nix`).
+  system.stateVersion = "23.11";
 
   # pc relative information, used by configuration.nix (named myConf to not shadow the module "config" argument)
   _module.args.myConf = {

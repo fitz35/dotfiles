@@ -1,6 +1,6 @@
-# The applications : the ones of the user, then the system tools. Search one : nix search nixpkgs <name>
-# (the tools of the desktop, like rofi or waybar, are in desktop.nix ; the per-project tools, like LaTeX or a
-# compiler version, go in a flake dev shell of the project)
+# The GUI applications of the workstation : the ones of the user, then the system tools. Search one : nix search nixpkgs <name>
+# (the command line tools shared with WSL are in base.nix, the tools of the desktop, like rofi or waybar, in desktop.nix ;
+# the per-project tools, like LaTeX or a compiler version, go in a flake dev shell of the project)
 { config, lib, pkgs, myConf, ... }:
 
 {
@@ -50,37 +50,17 @@
     # files
     nautilus
     mission-center # system monitor (CPU, RAM, disks, GPU, processes), opened at startup on the workspace 16
-    gdu # disk usage explorer (click on the waybar disk)
-    unzip
-    tree
-
-    # system
-    lshw # hardware info
-    iotop # the processes with a high io usage
   ];
 
   environment.systemPackages = with pkgs; [
-    # editors (vim : always there to fix a config)
-    vim
+    # editor (vim is in base.nix)
     gedit
-
-    # command line
-    git
-    git-lfs
-    wget
-    htop
-    fastfetch
-    lsof # the open files
-    usbutils # lsusb
-    openssl
 
     # network
     networkmanagerapplet # nm-applet (sway and i3)
     openconnect # vpn (also used by ~/Documents/certificat/inria-intern/connect_to_vpn.sh, until it's retired)
 
-    # dev (the rest in the dev shells of the projects)
-    gcc
-    python3 # scripting (no python packages here)
+    # apps not built for nixos
     appimage-run
 
     # disks

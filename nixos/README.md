@@ -4,9 +4,11 @@ The system is built directly from this folder (a flake, with its `flake.lock`) :
 
 | File | Content |
 | --- | --- |
-| `flake.nix` | the inputs (nixpkgs stable, minegrub, my_script) and one entry per machine |
-| `configuration.nix` | the configuration shared by all the machines : the user and the imports of `modules/` (boot, desktop, services, packages) |
-| `hosts/<hostname>/` | the machine specific part : `hardware-configuration.nix` (generated) and `default.nix` (user name, keyboard, encryption) |
+| `flake.nix` | the inputs (nixpkgs stable, minegrub, NixOS-WSL) and one entry per machine |
+| `configuration.nix` | the configuration shared by all the machines (WSL included) : the user and `modules/base.nix` (nix, locale, docker, direnv, command line tools) |
+| `modules/workstation.nix` | a real machine with a screen : imports `modules/` boot, desktop, services (network, bluetooth, ssh server) and packages (GUI apps) |
+| `hosts/<hostname>/` | the machine specific part : `hardware-configuration.nix` (generated) and `default.nix` (user name, keyboard, encryption, `system.stateVersion`, and the import of `workstation.nix`) |
+| `hosts/wsl/` | NixOS in WSL2 on the Windows gaming pc : the base only, see [WSL](#wsl) |
 | `update_config.sh` | `nixos-rebuild switch` for this machine (picked by its hostname) |
 | `flake_update.sh` | update `flake.lock` (then run `update_config.sh`) |
 | `nas.nix`, `nas_setup.sh` | the NAS shares through Tailscale ; their private values are generated in `/etc/nixos/nas-private.nix` by `nas_setup.sh` |
@@ -16,6 +18,23 @@ The system is built directly from this folder (a flake, with its `flake.lock`) :
 > WARN : a new file must be added to git (`git add`) before a rebuild, else the flake doesn't see it.
 
 The installation of a new machine is described in the [README](../README.md#new-machine). To install from another linux instead of the ISO, see [here](https://nixos.org/manual/nixos/stable/#sec-installing-from-other-distro) (mount the partitions in `/mnt`, the efi one in `/mnt/boot/efi`, then `nixos-install --flake`).
+
+## WSL
+
+NixOS in WSL2 (https://github.com/nix-community/NixOS-WSL) on the Windows gaming pc, to develop without a dual boot : the `wsl` entry of `flake.nix` has the base only (no boot, desktop, network services or GUI apps, Windows does them ; the GUI linux apps work through WSLg).
+
+1. In an admin PowerShell : `wsl --install --no-distribution` (reboot if asked), download `nixos.wsl` from the [releases](https://github.com/nix-community/NixOS-WSL/releases/latest), then `wsl --install --from-file nixos.wsl` and `wsl -d NixOS` (the default user is `nixos`).
+2. Clone this repository : `nix-shell -p git --run "git clone https://github.com/fitz35/dotfiles ~/dotfiles"`, copy `system.stateVersion` from the generated `/etc/nixos/configuration.nix` in `nixos/hosts/wsl/default.nix`, and add the NixOS-WSL input to `flake.lock` : `nix --extra-experimental-features 'nix-command flakes' flake lock ./dotfiles/nixos` (only the new input, the others stay pinned).
+3. Build, then restart WSL to switch to the user of the config (the NixOS-WSL way to change the user) :
+   ```shell
+   nixos-rebuild boot --flake ~/dotfiles/nixos#wsl --sudo
+   ```
+   then in PowerShell : `wsl -t NixOS`, `wsl -d NixOS --user root exit`, `wsl -t NixOS`, and `wsl -d NixOS` opens the new user.
+4. Move the repository : `sudo mv /home/nixos/dotfiles ~/ && sudo chown -R $USER: ~/dotfiles`, then `./install.sh` (the zed, Claude Code and ssh links are the useful ones here). The hostname is now `wsl` : `sh nixos/update_config.sh` picks this entry.
+
+> WARN : keep the projects in the linux home (`~/...`), not in `/mnt/c/...` : the Windows disk is very slow from WSL (git, nix builds).
+
+> The RAM used by WSL can be limited in `%UserProfile%\.wslconfig` (`[wsl2]` then `memory=12GB`), or WSL stopped before gaming : `wsl --shutdown`.
 
 Old generations are removed automatically every week (`nix.gc`, 2 weeks kept), and `/tmp` is cleaned at each boot.
 

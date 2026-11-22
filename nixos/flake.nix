@@ -12,6 +12,10 @@
       # official repo (the splash customization was fixed in https://github.com/Lxtharia/minegrub-theme/pull/35, no need of the 0nyr fork anymore)
       minegrub-theme.url = "github:Lxtharia/minegrub-theme";
       minegrub-theme.inputs.nixpkgs.follows = "nixpkgs"; # use our stable nixpkgs instead of its pinned unstable one
+
+      # NixOS in WSL2 (the Windows gaming pc, hosts/wsl/)
+      nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
+      nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
     };
 
   outputs = {nixpkgs, ...} @ inputs: {
@@ -25,6 +29,17 @@
         ./hosts/nixos # the standard work station
         ./nas.nix # the NAS shares through tailscale (private values in /etc/nixos/nas-private.nix)
         inputs.minegrub-theme.nixosModules.default
+      ];
+    };
+
+    # NixOS in WSL2 on the Windows gaming pc : the base only (no boot, desktop, network services, GUI apps)
+    nixosConfigurations.wsl = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        { _module.args.inputs = inputs; }
+        ./configuration.nix
+        ./hosts/wsl
+        inputs.nixos-wsl.nixosModules.default
       ];
     };
   };

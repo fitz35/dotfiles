@@ -1,5 +1,6 @@
-# The NixOS configuration shared by all the machines : the user and the modules (one per topic, in modules/).
-# The machine specific part (hardware, user name, keyboard...) is in hosts/<hostname>/, see flake.nix.
+# The NixOS configuration shared by all the machines (workstation and WSL) : the user and the base (modules/base.nix).
+# The machine specific part (hardware, user name, keyboard...) is in hosts/<hostname>/, see flake.nix : a real
+# machine also imports modules/workstation.nix (boot, desktop, network, GUI apps).
 { config, lib, pkgs, inputs, options, myConf, ... }:
 
 let
@@ -9,20 +10,18 @@ let
 in
 {
   imports = [
-    ./modules/boot.nix # grub (minegrub theme), the boot console, the shutdown
-    ./modules/desktop.nix # login (GDM), sway and i3, sound, fonts, portals, notifications
-    ./modules/services.nix # nix, locale, network and VPN, ssh, docker, dev tools
-    ./modules/packages.nix # the applications
+    ./modules/base.nix # nix, locale, ssh agent, docker, direnv, command line tools
   ];
 
   users.mutableUsers = false;
   users.users."${myConf.USER_NAME}" = {
     isNormalUser = true; # no privileges
     home = "/home/${myConf.USER_NAME}";       # Home directory path
-    createHome = false;        # Don't create the home directory since it's a mount point
+    createHome = false;        # Don't create the home directory since it's a mount point (forced to true in hosts/wsl/)
     # wheel : Enable ‘sudo’ for the user, 
     # docker : allow the user to use docker
-    extraGroups = [ "wheel" "docker" "networkmanager" ]; 
+    # (networkmanager : in modules/workstation.nix)
+    extraGroups = [ "wheel" "docker" ]; 
     #mkpasswd -m sha-512
     hashedPassword = "${USER_HASHED_PASSWORD}";
   };
@@ -32,7 +31,5 @@ in
     hashedPassword = "${USER_HASHED_PASSWORD}";
   };
 
-  # The NixOS release of the first install of this system : the default settings for stateful data (file locations,
-  # database versions...). Leave it, even after upgrading (see `man configuration.nix`).
-  system.stateVersion = "23.11";
+  # system.stateVersion : per machine, in hosts/<hostname>/ (the release of its first install)
 }
