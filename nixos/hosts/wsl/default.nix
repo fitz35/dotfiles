@@ -7,6 +7,10 @@ let
   USER_NAME = "clahoche";
 in
 {
+  imports = [
+    ../../modules/syncthing.nix # the vault sync with the laptop and the phone (outgoing only, see the module)
+  ];
+
   # pc relative information, used by configuration.nix (named myConf to not shadow the module "config" argument)
   _module.args.myConf = {
     inherit USER_NAME;

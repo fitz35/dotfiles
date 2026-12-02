@@ -7,6 +7,7 @@
     ./boot.nix # grub (minegrub theme), the boot console, the shutdown
     ./desktop.nix # login (GDM), sway and i3, sound, fonts, portals, notifications
     ./services.nix # network and VPN, bluetooth, ssh server, disks
+    ./syncthing.nix # the vault sync (shared with WSL)
     ./packages.nix # the GUI applications
   ];
 

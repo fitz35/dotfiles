@@ -27,7 +27,7 @@
       PermitRootLogin = "no";
     };
   };
-  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports;
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports ++ [ 22000 ]; # ssh, syncthing
 
   # ------------------------------ DISKS, PRIVILEGES ------------------------------
   services.udisks2.enable = true; # mount the USB keys without root (nautilus)
