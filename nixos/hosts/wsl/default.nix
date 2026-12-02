@@ -34,7 +34,8 @@ in
 
   # graphics check (glxinfo, glxgears)
   # python3 : the Claude Code hooks (claude/hooks/*.py, the vault brief and handoff)
-  environment.systemPackages = [ pkgs.mesa-demos pkgs.python3 ];
+  # claude-code : the CLI that local-ai-setup/scripts/route.py launches (`claude -p`), unfree (allowed in base.nix)
+  environment.systemPackages = [ pkgs.mesa-demos pkgs.python3 pkgs.claude-code ];
 
   # The NixOS release of the first install of this system (the one of the nixos.wsl image) : copy it from the
   # generated /etc/nixos/configuration.nix at the install, then leave it, even after upgrading
