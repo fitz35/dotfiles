@@ -54,10 +54,15 @@
         localAnnounceEnabled = false;
         urAccepted = -1; # no usage reports
       };
-      # one entry per vault ; add the phone's name to `devices` once it is paired
+      # one entry per vault ; once the phone is paired, declare it in `settings.devices."<name>"`
+      # (`id`, `addresses`) and add its name to `devices` (the module looks up the ID there)
+      devices."phone" = {
+        id = "ZUF7E35-5XFXA6R-23JHWPG-6DXU35H-R6WOF6B-ALETHWT-LVCVBHU-XYEE7QY";
+        addresses = [ "tcp://je-sappelle-l.tail649594.ts.net:22000" ];
+      };
       folders."Notes" = {
         path = "/home/${myConf.USER_NAME}/Notes";
-        devices = [ ];
+        devices = [ "phone" ];
       };
     };
   };
