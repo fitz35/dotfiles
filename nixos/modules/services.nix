@@ -32,6 +32,37 @@
   # the user can run tailscale up / down without sudo (my_script vpn_menu)
   services.tailscale.extraSetFlags = [ "--operator=${myConf.USER_NAME}" ];
 
+  # Syncthing (https://syncthing.net/) : syncs the Obsidian vaults only (never the home folder) with the phone,
+  # through Tailscale only (no global discovery, no relays). The phone is paired by hand in the GUI
+  # (http://127.0.0.1:8384), with the address tcp://<phone>.<tailnet>.ts.net:22000.
+  services.syncthing = {
+    enable = true;
+    user = myConf.USER_NAME;
+    group = "users";
+    # syncthing's own settings, keys and database ; this folder is not shared
+    dataDir = "/home/${myConf.USER_NAME}/.local/state/syncthing";
+    configDir = "/home/${myConf.USER_NAME}/.local/state/syncthing";
+    guiAddress = "127.0.0.1:8384";
+    openDefaultPorts = false; # 22000 is opened on the tailscale interface only, below
+    overrideDevices = false; # the phone is paired in the GUI
+    overrideFolders = true; # only the folders listed here : a folder added in the GUI is removed at the rebuild
+    settings = {
+      options = {
+        globalAnnounceEnabled = false;
+        relaysEnabled = false;
+        natEnabled = false;
+        localAnnounceEnabled = false;
+        urAccepted = -1; # no usage reports
+      };
+      # one entry per vault ; add the phone's name to `devices` once it is paired
+      folders."Notes" = {
+        path = "/home/${myConf.USER_NAME}/Notes";
+        devices = [ ];
+      };
+    };
+  };
+  systemd.services.syncthing.environment.STNODEFAULTFOLDER = "yes"; # no ~/Sync default folder
+
   hardware.bluetooth.enable = true;
   services.blueman.enable = true; # bluetooth manager (blueberry was removed in 26.05)
 
@@ -47,7 +78,7 @@
       PermitRootLogin = "no";
     };
   };
-  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports;
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports ++ [ 22000 ]; # ssh, syncthing
   # the ssh agent (ssh to the other machines : github, servers...)
   programs.ssh.startAgent = true;
 
