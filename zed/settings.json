@@ -124,6 +124,10 @@
     "enabled": true
   },
 
+  // project environment (nix shell through a .envrc) : Zed runs `direnv export json` itself instead of reading
+  // the direnv hook of a login shell, which doesn't always fire over the WSL remote server
+  "load_direnv": "direct",
+
   // formatting : the Zed defaults (format on save, Ruff for Python, which also sorts the imports)
 
   "lsp": {
