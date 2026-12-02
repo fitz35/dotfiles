@@ -33,7 +33,8 @@ in
   users.users.${USER_NAME}.createHome = lib.mkForce true;
 
   # graphics check (glxinfo, glxgears)
-  environment.systemPackages = [ pkgs.mesa-demos ];
+  # python3 : the Claude Code hooks (claude/hooks/*.py, the vault brief and handoff)
+  environment.systemPackages = [ pkgs.mesa-demos pkgs.python3 ];
 
   # The NixOS release of the first install of this system (the one of the nixos.wsl image) : copy it from the
   # generated /etc/nixos/configuration.nix at the install, then leave it, even after upgrading
