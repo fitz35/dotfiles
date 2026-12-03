@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from usage import brief_line, note_is_old, write_note
 from vault import HookInput, Project, git, project_for
 
 MAX_LINES = 15
@@ -106,9 +107,15 @@ def main() -> None:
     hook = cast(HookInput, json.load(sys.stdin))
     cwd = hook.get("cwd")
     project = project_for(Path(cwd)) if cwd else None
-    if project is None:
+    if note_is_old():
+        _ = write_note()  # the vault's Setup/Claude usage.md, once a day
+    lines = [brief(project)] if project else []
+    quota = brief_line()  # after the brief, so MAX_LINES never cuts it
+    if quota:
+        lines.append(quota)
+    if not lines:
         return
-    text = brief(project)
+    text = "\n".join(lines)
     print(json.dumps({
         "systemMessage": text,
         "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text},

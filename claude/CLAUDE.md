@@ -38,7 +38,5 @@ that is clean for both, the system Python is 3.13.
   `_ = f()` only when basedpyright flags them (`reportUnusedCallResult`).
 - `with open(...)`, `sys.exit()` (not `exit()`), catch the precise exception (`OSError`, `json.JSONDecodeError`,
   `KeyError`), never `except Exception: pass`. No implicit string concatenation inside a list.
-- Before finishing, check the edited files (Zed's own binaries, nothing to install) :
-  `~/.local/share/zed/languages/ruff/ruff-*/ruff-*/ruff check <files>` and
-  `~/.local/share/zed/node/node-*/bin/node ~/.local/share/zed/languages/basedpyright/node_modules/basedpyright/index.js <files>`
-  (paths change with Zed updates : `ls` them if they fail).
+- Before finishing, check the edited files : `ruff check <files>` and `basedpyright <files>` (both on PATH,
+  from NixOS). Run basedpyright from the files' folder when they import siblings (the hooks import `vault`).

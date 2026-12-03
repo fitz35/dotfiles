@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from usage import new_warning
 from vault import HookInput, Project, TranscriptEntry, git, machine, project_for
 
 WARN = 100_000  # tokens : finish the step, then open a new agent window
@@ -123,6 +124,10 @@ def main() -> None:
                             + "then open a new agent window now")
         else:
             messages.append(f"Context at {k}k tokens : finish the step, then open a new agent window")
+
+    warning = new_warning()  # once per quota level crossing (statusline.py saves the %)
+    if warning:
+        messages.append(warning)
 
     if messages:
         print(json.dumps({"systemMessage": " · ".join(messages)}))
