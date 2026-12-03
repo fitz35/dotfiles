@@ -3,8 +3,23 @@
 // normal weight, line height 1.35, Dark Modern theme, vscode-icons, and the VS Code shortcuts.
 // Settings reference : https://zed.dev/docs/configuring-zed
 {
-  // Claude Code in the agent panel (through ACP, installed from Zed's registry)
+  // `zed <path>` from a terminal opens a new window
+  "cli_default_open_behavior": "new_window",
+  // Claude Code and GitHub Copilot CLI in the agent panel (through ACP, installed from Zed's registry)
   "agent_servers": {
+    "github-copilot-cli": {
+      "favorite_config_option_values": {
+        "model": [
+          "claude-sonnet-5.5"
+        ]
+      },
+      "default_config_options": {
+        "model": "claude-sonnet-5.5",
+        "allow_all": "auto",
+        "mode": "https://agentclientprotocol.com/protocol/session-modes#plan"
+      },
+      "type": "registry"
+    },
     "claude-acp": {
       "default_config_options": {
         "model": "opus",
