@@ -18,6 +18,10 @@ Every message re-sends the whole conversation : the cost of a message grows with
   and the todo files.
 - Answer concisely, without restating what is already established.
 
+## Notes vault
+For anything about my notes, todos or past decisions, use the `memory` MCP tools (search_notes, then
+read_note on the lines you need; brief for a project) before asking me. If they fail, the PC is asleep.
+
 ## Sub-agents
 - Use `Explore` only for wide searches across many folders; ask it for file paths, not dumps.
 - A sub-agent must return a short summary (the few lines that matter), never the raw output.
