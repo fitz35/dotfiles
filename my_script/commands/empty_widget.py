@@ -7,7 +7,8 @@ compares the visible workspaces with the windows of the tree : one eww window `c
 import json
 import subprocess
 import sys
-from typing import TextIO, TypedDict, cast
+from collections.abc import Iterable
+from typing import TypedDict, cast
 
 
 class Node(TypedDict, total=False):
@@ -69,7 +70,7 @@ def main() -> None:
     )
     if events.stdout is None:
         sys.exit("no event stream")
-    stream: TextIO = events.stdout
+    stream: Iterable[str] = events.stdout
     for _line in stream:
         update(opened)
 
