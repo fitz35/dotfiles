@@ -27,6 +27,17 @@ input type:touchpad {
     tap enabled
 }
 
+# ------------------ predefined layouts (single screen) : $mod+y then a key, applied to the focused workspace ------------------
+mode "layout" {
+    bindsym e exec $my_script layout equal, mode "default"
+    bindsym m exec $my_script layout main, mode "default"
+    bindsym s exec $my_script layout stack, mode "default"
+    bindsym t exec $my_script layout tabbed, mode "default"
+    bindsym Escape mode "default"
+    bindsym Return mode "default"
+}
+bindsym $mod+y mode "layout"
+
 # ------------------ bar ------------------
 bar {
     swaybar_command waybar
