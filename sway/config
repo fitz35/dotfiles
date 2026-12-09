@@ -60,7 +60,9 @@ exec_always kanshictl reload
 exec mission-center
 
 # calendar on the empty visible workspaces (eww config in ~/.config/eww)
-exec my_script empty_widget
+# exec_always so that a reload also starts it after an update, but only when it is not already running
+# ([e] : the pattern does not match the shell running this line)
+exec_always pgrep -f '[e]mpty_widget.py' > /dev/null || my_script empty_widget
 
 # screenshot : flameshot (select, annotate, copy / save), as in i3 ; Print alone : the grim fallback (area to the clipboard)
 exec flameshot
