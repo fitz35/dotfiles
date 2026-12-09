@@ -1,0 +1,13 @@
+;; calendar shown on an empty workspace (my_script empty_widget opens / closes it, one instance per screen)
+(defpoll day :interval "60s" "date '+%A %d %B'")
+(defpoll clock :interval "10s" "date '+%H:%M'")
+
+(defwindow calendar
+  :monitor 0
+  :geometry (geometry :anchor "center" :width "320px")
+  :stacking "bg"
+  :focusable false
+  (box :class "panel" :orientation "v" :space-evenly false
+    (label :class "clock" :text clock)
+    (label :class "day" :text day)
+    (calendar)))

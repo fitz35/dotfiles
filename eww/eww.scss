@@ -1,0 +1,11 @@
+// same palette as lock.sh
+.panel {
+  background-color: rgba(34, 39, 46, 0.85);
+  color: #adbac7;
+  border-radius: 12px;
+  padding: 18px;
+}
+.clock { font-size: 48px; color: #dcdcdc; }
+.day { font-size: 18px; margin-bottom: 10px; }
+calendar { color: #adbac7; }
+calendar:selected { color: #f0b746; }

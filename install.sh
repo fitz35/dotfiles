@@ -29,6 +29,7 @@ link polybar "$HOME/.config/polybar"
 link sway "$HOME/.config/sway"
 link waybar "$HOME/.config/waybar"
 link kanshi "$HOME/.config/kanshi"
+link eww "$HOME/.config/eww"
 
 # wallpapers (used by my_script wallpaper)
 link assets "$HOME/.config/assets"

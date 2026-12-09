@@ -9,6 +9,7 @@ Work in progress : [PLAN.md](PLAN.md) (my_script merged here, Inria VPN in Netwo
 | `nixos/` | the NixOS flake : system, packages, services. One folder per machine in `nixos/hosts/` |
 | `i3/` | i3 config (`common.conf` is shared with sway), screen management (autorandr profiles, workspaces per screen) |
 | `sway/`, `waybar/`, `kanshi/` | sway config (Wayland part), its bar, its screen profiles |
+| `eww/` | calendar widget shown on the empty workspaces (`my_script empty_widget`) ; layouts : `$mod+y` then e / m / s / t (`my_script layout`) |
 | `polybar/` | the i3 bar |
 | `assets/` | wallpapers (`background_image/`) and login backgrounds (`login_images/`) |
 | `my_script/` | the commands of i3 and polybar (rofi menus, lock, wallpaper, polybar modules), installed by nixos |
