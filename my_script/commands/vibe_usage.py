@@ -5,8 +5,8 @@
 #                                       + the quota % of the plan, colored from WARNING_PCT).
 #                                       Hard weekly cap on the tokens of the rolling 7 d from
 #                                       ~/.config/my_script/vibe_caps.json ("week_tokens") : critical when over.
-#                                       The quota % is also compared to the elapsed month (day/days in month) :
-#                                       warning when ahead of that pace (2/30 used on the 2nd).
+#                                       The quota % is also compared to the elapsed quota window (resets_at minus
+#                                       one month) : warning when ahead of that pace.
 #         my_script vibe_usage report : the last 7 days, per day + per model + context per request + the API quota
 # The journal records carry no timestamp : each journal file's mtime is used for the calls it holds
 # (written continuously while a session runs, so day buckets stay right).
@@ -107,6 +107,7 @@ class Quota(TypedDict):
     pct: float  # the highest used_percent of the budgets : the binding quota
     budgets: list[Budget]
     resets: str  # resets_at in local time, "" when absent
+    resets_iso: str  # the raw resets_at, for the pace window ; "" when absent (older caches lack it)
 
 
 class TextContent(TypedDict):
@@ -263,7 +264,7 @@ def quota() -> Quota | None:
         if resets_at:
             resets = datetime.fromisoformat(resets_at).astimezone().strftime("%d %b %Y %H:%M")
         data: Quota = {"pct": max((b.get("used_percent", 0.0) for b in budgets), default=0.0),
-                       "budgets": budgets, "resets": resets}
+                       "budgets": budgets, "resets": resets, "resets_iso": resets_at or ""}
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         with open(cache, "w") as f:
             json.dump(data, f)
@@ -275,10 +276,27 @@ def quota() -> Quota | None:
         return last
 
 
-def month_pace(now: datetime) -> tuple[float, int, int]:
-    """(elapsed % of the calendar month, day of month, days in month) : the quota pace to stay on."""
+def month_before(d: datetime) -> datetime:
+    """The same date one month earlier (the day clamped when the month is shorter, e.g. Mar 31 → Feb 28)."""
+    year, month = (d.year - 1, 12) if d.month == 1 else (d.year, d.month - 1)
+    return d.replace(year=year, month=month, day=min(d.day, calendar.monthrange(year, month)[1]))
+
+
+def window_pace(now: datetime, resets_iso: str) -> tuple[float, str]:
+    """(elapsed % of the current quota window, its label) : the pace to stay on. The window ends at resets_at
+    and starts one month before ; without a usable resets_at, the calendar month is used instead."""
+    if resets_iso:
+        try:
+            reset = datetime.fromisoformat(resets_iso).astimezone()
+            start = month_before(reset)
+            total = (reset - start).total_seconds()
+            if total > 0:
+                pct = min(max((now - start).total_seconds() / total * 100, 0.0), 100.0)
+                return pct, f"{start:%d %b} → {reset:%d %b}"
+        except ValueError:
+            pass
     days = calendar.monthrange(now.year, now.month)[1]
-    return now.day / days * 100, now.day, days
+    return now.day / days * 100, f"{now.day}/{days} of the month"
 
 
 def waybar() -> None:
@@ -292,7 +310,6 @@ def waybar() -> None:
     top = f", {100 * sum(c > 100_000 for c in contexts) // len(contexts)}% above 100k" if contexts else ""
     cap = load_caps().get("week_tokens", 0)
     over_week = cap > 0 and week_tokens >= cap
-    pace, day_no, month_days = month_pace(now)
     week_txt = f"wk {human(week_tokens)}/{human(cap)}" if cap else f"wk {human(week_tokens)}"
     lines = [
         "Vibe usage (local logs ~/.vibe/logs/session)",
@@ -313,8 +330,9 @@ def waybar() -> None:
             lines.append(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%{extra}")
         if q["resets"]:
             lines.append(f"  resets {q['resets']}")
+        pace, pace_label = window_pace(now, q.get("resets_iso", ""))
         ahead = q["pct"] > pace
-        lines.append(f"Month pace : {q['pct']:.1f}% used, {pace:.1f}% of the month elapsed ({day_no}/{month_days})"
+        lines.append(f"Quota pace : {q['pct']:.1f}% used, {pace:.1f}% of the window elapsed ({pace_label})"
                      + (" : ahead of pace" if ahead else " : on pace"))
         if q["pct"] >= CRITICAL_PCT or over_week:
             css = "critical"
@@ -356,8 +374,8 @@ def report() -> None:
             print(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%")
         if q["resets"]:
             print(f"  resets {q['resets']}")
-        pace, day_no, month_days = month_pace(now)
-        print(f"  month pace : {pace:.1f}% of the month elapsed ({day_no}/{month_days})"
+        pace, pace_label = window_pace(now, q.get("resets_iso", ""))
+        print(f"  quota pace : {pace:.1f}% of the window elapsed ({pace_label})"
               + (" : ahead of pace" if q["pct"] > pace else " : on pace"))
     else:
         print(f"\nNo quota from the Mistral API (key missing/rejected in {KEY_FILE}, or offline) : only the local logs above")

@@ -72,7 +72,7 @@
     },
     // Vibe : tokens of the last 24 h and avg context per request of the week, from the local session logs
     // (my_script vibe_usage ; + the plan quota of the MCP get_usage_limits tool with the key in ~/.config/my_script/mistral_api_key,
-    // + the hard weekly token cap in ~/.config/my_script/vibe_caps.json and the month-pace warning on the quota).
+    // + the hard weekly token cap in ~/.config/my_script/vibe_caps.json and the quota-window pace warning).
     // Drawer : only the icon in the bar, hover for the numbers (the tooltip has the details)
     "group/vibe": {
         "orientation": "inherit",
