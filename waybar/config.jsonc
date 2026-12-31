@@ -70,25 +70,25 @@
         "tooltip-format": "System : hover to show the memory, CPU, temperature and / disk usage\nClick : Mission Center",
         "on-click": "swaymsg '[app_id=io.missioncenter.MissionCenter] focus' || mission-center"
     },
-    // Claude Code : real % of the 5 h block and of the week (as /usage) and the time left before the reset
-    // (my_script claude_usage ; falls back to an estimate from the local logs when offline).
-    // Drawer : only the icon in the bar, hover for the 5 h %, the week % and the reset (the tooltip has the details)
-    "group/claude": {
+    // Vibe : tokens of the last 24 h and avg context per request of the week, from the local session logs
+    // (my_script vibe_usage ; a personal Mistral key has no plan % like Claude's /usage, only /v1/admin/* with an org key).
+    // Drawer : only the icon in the bar, hover for the numbers (the tooltip has the details)
+    "group/vibe": {
         "orientation": "inherit",
         "drawer": { "transition-duration": 300, "children-class": "drawer-child", "transition-left-to-right": false },
-        "modules": ["custom/claude-short", "custom/claude"]
+        "modules": ["custom/vibe-short", "custom/vibe"]
     },
-    "custom/claude-short": {
-        "exec": "my_script claude_usage short",
+    "custom/vibe-short": {
+        "exec": "my_script vibe_usage short",
         "return-type": "json",
         "interval": 60,
-        "on-click": "kitty --hold my_script claude_usage report"
+        "on-click": "kitty --hold my_script vibe_usage report"
     },
-    "custom/claude": {
-        "exec": "my_script claude_usage",
+    "custom/vibe": {
+        "exec": "my_script vibe_usage",
         "return-type": "json",
         "interval": 60,
-        "on-click": "kitty --hold my_script claude_usage report"
+        "on-click": "kitty --hold my_script vibe_usage report"
     },
     "memory": {
         "format": "\udb80\udf5b {percentage}%"
