@@ -2,10 +2,15 @@
 # plan quota of the MCP get_usage_limits tool when a key is in ~/.config/my_script/mistral_api_key (read only,
 # never copied ; works with a personal key, unlike /v1/admin/*).
 # Usage : my_script vibe_usage        : waybar json (tokens of the last 24 h, avg context per request of the week,
-#                                       + the quota % of the plan, colored from WARNING_PCT)
+#                                       + the quota % of the plan, colored from WARNING_PCT).
+#                                       Hard weekly cap on the tokens of the rolling 7 d from
+#                                       ~/.config/my_script/vibe_caps.json ("week_tokens") : critical when over.
+#                                       The quota % is also compared to the elapsed month (day/days in month) :
+#                                       warning when ahead of that pace (2/30 used on the 2nd).
 #         my_script vibe_usage report : the last 7 days, per day + per model + context per request + the API quota
 # The journal records carry no timestamp : each journal file's mtime is used for the calls it holds
 # (written continuously while a session runs, so day buckets stay right).
+import calendar
 import glob
 import json
 import os
@@ -19,12 +24,26 @@ from typing import NotRequired, TypedDict, cast
 
 SESSIONS = os.path.expanduser("~/.vibe/logs/session/unified")
 KEY_FILE = os.path.expanduser("~/.config/my_script/mistral_api_key")
+CAPS_FILE = os.path.expanduser("~/.config/my_script/vibe_caps.json")  # machine-specific, not in the repo
 MCP_URL = "https://api.mistral.ai/mcp"  # streamable HTTP ; get_usage_limits works with a personal key
 DAY = timedelta(hours=24)
 WEEK = timedelta(days=7)
 # the bar colors of the quota : warning from WARNING_PCT, critical from CRITICAL_PCT of the plan quota
 WARNING_PCT = 70
 CRITICAL_PCT = 90
+
+
+class Caps(TypedDict, total=False):
+    """the machine-specific hard caps (CAPS_FILE)"""
+    week_tokens: int  # hard limit on the weighted tokens of the rolling 7 days
+
+
+def load_caps() -> Caps:
+    try:
+        with open(CAPS_FILE) as f:
+            return cast(Caps, json.load(f))
+    except (OSError, ValueError):
+        return {}
 
 
 class Usage(TypedDict, total=False):
@@ -256,21 +275,34 @@ def quota() -> Quota | None:
         return last
 
 
+def month_pace(now: datetime) -> tuple[float, int, int]:
+    """(elapsed % of the calendar month, day of month, days in month) : the quota pace to stay on."""
+    days = calendar.monthrange(now.year, now.month)[1]
+    return now.day / days * 100, now.day, days
+
+
 def waybar() -> None:
     now = datetime.now().astimezone()
     day = read_entries(now - DAY)
     week = read_entries(now - WEEK)
     day_tokens = sum(weighted(u) for _, _, u in day)
+    week_tokens = sum(weighted(u) for _, _, u in week)
     contexts = [context(u) for _, _, u in week]
     avg = sum(contexts) // len(contexts) if contexts else 0
     top = f", {100 * sum(c > 100_000 for c in contexts) // len(contexts)}% above 100k" if contexts else ""
+    cap = load_caps().get("week_tokens", 0)
+    over_week = cap > 0 and week_tokens >= cap
+    pace, day_no, month_days = month_pace(now)
+    week_txt = f"wk {human(week_tokens)}/{human(cap)}" if cap else f"wk {human(week_tokens)}"
     lines = [
         "Vibe usage (local logs ~/.vibe/logs/session)",
         f"24 h : {human(day_tokens)} tokens in {len(day)} requests",
-        f"7 d : avg context per request {human(avg)}{top}",
+        f"7 d : {human(week_tokens)} tokens in {len(week)} requests, avg context per request {human(avg)}{top}",
     ]
+    if cap:
+        lines.append(f"Weekly hard cap : {human(week_tokens)}/{human(cap)} tokens" + (" : OVER" if over_week else ""))
     q = quota()
-    text = f"{human(day_tokens)} · ctx {human(avg)}"
+    text = f"{human(day_tokens)} · {week_txt} · ctx {human(avg)}"
     css = "active" if day else "idle"
     if q:
         text += f" · {q['pct']:.1f}%"
@@ -281,10 +313,15 @@ def waybar() -> None:
             lines.append(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%{extra}")
         if q["resets"]:
             lines.append(f"  resets {q['resets']}")
-        if q["pct"] >= CRITICAL_PCT:
+        ahead = q["pct"] > pace
+        lines.append(f"Month pace : {q['pct']:.1f}% used, {pace:.1f}% of the month elapsed ({day_no}/{month_days})"
+                     + (" : ahead of pace" if ahead else " : on pace"))
+        if q["pct"] >= CRITICAL_PCT or over_week:
             css = "critical"
-        elif q["pct"] >= WARNING_PCT:
+        elif q["pct"] >= WARNING_PCT or ahead:
             css = "warning"
+    elif over_week:
+        css = "critical"
     lines.append("Click : the usage report")
     tooltip = "\n".join(lines)
     emit({"text": f"{ICON} {text}", "class": css, "tooltip": tooltip})
@@ -307,6 +344,11 @@ def report() -> None:
         print("\n".join(model_lines(days[day])))
     if not entries:
         print("No llm call in the last 7 days")
+    cap = load_caps().get("week_tokens", 0)
+    if cap:
+        week_tokens = sum(weighted(u) for _, _, u in entries)
+        print(f"\nWeekly hard cap : {human(week_tokens)}/{human(cap)} tokens"
+              + (" : OVER" if week_tokens >= cap else ""))
     q = quota()
     if q:
         print(f"\nMistral plan quota (MCP get_usage_limits) : {q['pct']:.1f}% used")
@@ -314,6 +356,9 @@ def report() -> None:
             print(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%")
         if q["resets"]:
             print(f"  resets {q['resets']}")
+        pace, day_no, month_days = month_pace(now)
+        print(f"  month pace : {pace:.1f}% of the month elapsed ({day_no}/{month_days})"
+              + (" : ahead of pace" if q["pct"] > pace else " : on pace"))
     else:
         print(f"\nNo quota from the Mistral API (key missing/rejected in {KEY_FILE}, or offline) : only the local logs above")
     print("\nGoal : the average context per request goes down (compact, handoff, new session).")
