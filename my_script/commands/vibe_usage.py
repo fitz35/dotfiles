@@ -1,9 +1,8 @@
 # Vibe usage : tokens of the local session logs (~/.vibe/logs/session/unified/*/journal/*.jsonl), plus the
-# monthly spend of the admin usage API when an admin key is in ~/.config/my_script/mistral_api_key (read only,
-# never copied ; the /v1/admin/* endpoints reject a personal key, and Vibe has no 5 h block like Claude's
-# /usage : the bar shows rolling windows, not a plan %).
+# plan quota of the MCP get_usage_limits tool when a key is in ~/.config/my_script/mistral_api_key (read only,
+# never copied ; works with a personal key, unlike /v1/admin/*).
 # Usage : my_script vibe_usage        : waybar json (tokens of the last 24 h, avg context per request of the week,
-#                                       + the monthly spend of the API quota, colored against MONTHLY_BUDGET)
+#                                       + the quota % of the plan, colored from WARNING_PCT)
 #         my_script vibe_usage report : the last 7 days, per day + per model + context per request + the API quota
 # The journal records carry no timestamp : each journal file's mtime is used for the calls it holds
 # (written continuously while a session runs, so day buckets stay right).
@@ -20,12 +19,10 @@ from typing import NotRequired, TypedDict, cast
 
 SESSIONS = os.path.expanduser("~/.vibe/logs/session/unified")
 KEY_FILE = os.path.expanduser("~/.config/my_script/mistral_api_key")
-QUOTA_URL = "https://api.mistral.ai/v1/admin/usage"  # monthly spend, needs an admin key (a personal key gets a 403)
+MCP_URL = "https://api.mistral.ai/mcp"  # streamable HTTP ; get_usage_limits works with a personal key
 DAY = timedelta(hours=24)
 WEEK = timedelta(days=7)
-# the bar colors of the quota : warning from WARNING_PCT, critical from CRITICAL_PCT of MONTHLY_BUDGET
-# (edit to your own monthly spend limit, in the currency of the API response)
-MONTHLY_BUDGET = 20.0
+# the bar colors of the quota : warning from WARNING_PCT, critical from CRITICAL_PCT of the plan quota
 WARNING_PCT = 70
 CRITICAL_PCT = 90
 
@@ -70,26 +67,38 @@ Entry = tuple[datetime, str, Usage]  # (time, model, usage) of an llm call
 Bar = TypedDict("Bar", {"text": str, "class": str, "tooltip": str})  # "class" is a keyword
 
 
-class Money(TypedDict):
-    amount: float
+class Budget(TypedDict, total=False):
+    """one entry of the budgets list of get_usage_limits"""
+    product: str
+    used_percent: float
+    when_exhausted: str
+
+
+class Limits(TypedDict, total=False):
+    """the structuredContent of the MCP get_usage_limits tool"""
+    plan: str
+    budgets: list[Budget]
     currency: str
-
-
-class AdminUsage(TypedDict):
-    """the response of GET /v1/admin/usage?month=..&year=.."""
-    total: Money
-    start_date: NotRequired[str]
-    end_date: NotRequired[str]
-    currency: NotRequired[str]
-    by_category: NotRequired[dict[str, Money]]
+    resets_at: str
+    unavailable_reason: str | None
 
 
 class Quota(TypedDict):
-    """what is cached from the admin usage endpoint"""
-    month: str
-    total: Money
-    vibe_code: NotRequired[Money | None]
-    end_date: NotRequired[str]  # when the monthly usage resets
+    """what is cached from get_usage_limits"""
+    pct: float  # the highest used_percent of the budgets : the binding quota
+    budgets: list[Budget]
+    resets: str  # resets_at in local time, "" when absent
+
+
+class TextContent(TypedDict):
+    type: str
+    text: str
+
+
+class ToolResult(TypedDict):
+    """the result of an MCP tools/call"""
+    content: list[TextContent]
+    structuredContent: NotRequired[Limits]
 
 
 def read_entries(since: datetime) -> list[Entry]:
@@ -167,19 +176,58 @@ def emit(bar: Bar) -> None:
     print(json.dumps(bar))
 
 
-def money(m: Money) -> str:
-    return f"{m['amount']:.2f} {m['currency']}"
+def mcp_post(key: str, payload: dict[str, object], session: str | None) -> tuple[object, str | None]:
+    """One JSON-RPC call of the MCP streamable HTTP transport. Returns (result, new session id) ; the body is
+    plain JSON or an SSE stream (one "data:" line per event, the JSON-RPC answer is the last one)."""
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    if session:
+        headers["Mcp-Session-Id"] = session
+        headers["MCP-Protocol-Version"] = "2025-06-18"
+    request = urllib.request.Request(MCP_URL, data=json.dumps(payload).encode(), headers=headers, method="POST")
+    with cast(HTTPResponse, urllib.request.urlopen(request, timeout=10)) as response:
+        body = response.read().decode()
+        new_session = response.headers.get("Mcp-Session-Id")
+        if response.headers.get_content_type() == "text/event-stream":
+            body = "\n".join(line.removeprefix("data: ") for line in body.splitlines()
+                             if line.startswith("data: "))
+    if not body.strip():
+        return None, new_session  # a notification (202 Accepted)
+    message = cast(dict[str, object], json.loads(body))
+    if "error" in message:
+        raise ValueError(str(message["error"]))
+    return message.get("result"), new_session
+
+
+def usage_limits(key: str) -> Limits:
+    """The get_usage_limits tool of the Mistral MCP server."""
+    _, session = mcp_post(key, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-06-18", "capabilities": {},
+        "clientInfo": {"name": "my_script", "version": "1.0"}}}, None)
+    _ = mcp_post(key, {"jsonrpc": "2.0", "method": "notifications/initialized"}, session)
+    result, _ = mcp_post(key, {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                               "params": {"name": "get_usage_limits", "arguments": {}}}, session)
+    tool_result = cast(ToolResult, result)
+    content = tool_result.get("structuredContent")
+    if content is None:  # older servers only fill the text content, with the JSON inside
+        content = cast(Limits, json.loads(tool_result["content"][0]["text"]))
+    return content
 
 
 def quota() -> Quota | None:
-    """The monthly spend of the admin usage API, cached 300 s so the bar doesn't hammer it. None when there is
-    no key or the call fails (offline, personal key rejected) : the local logs remain the only source then."""
+    """The plan quota of the MCP get_usage_limits tool, cached 300 s so the bar doesn't hammer it. None when
+    there is no key or the call fails (offline, key rejected) : the local logs remain the only source then."""
     cache = os.path.expanduser("~/.cache/my_script/vibe_quota.json")
     retry = cache + ".retry"  # touched on a failure : no retry every second
     last: Quota | None = None
     try:
         with open(cache) as f:
-            last = cast(Quota | None, json.load(f) or None)
+            loaded = cast(object, json.load(f))
+        candidate = cast(Quota | None, loaded)
+        last = candidate if candidate and "pct" in candidate else None  # an older cache shape is dropped
         if last and time.time() - os.path.getmtime(cache) < 300:
             return last
         if time.time() - os.path.getmtime(retry) < 120 and os.path.getmtime(retry) > os.path.getmtime(cache):
@@ -189,14 +237,14 @@ def quota() -> Quota | None:
     try:
         with open(KEY_FILE) as f:
             key = f.read().strip()
-        now = datetime.now().astimezone()
-        request = urllib.request.Request(f"{QUOTA_URL}?month={now.month}&year={now.year}", headers={
-            "Authorization": f"Bearer {key}", "x-api-key": key})
-        with cast(HTTPResponse, urllib.request.urlopen(request, timeout=5)) as response:
-            raw = cast(AdminUsage, json.load(response))
-        data: Quota = {"month": f"{now:%Y-%m}", "total": raw["total"],
-                       "vibe_code": raw.get("by_category", {}).get("vibe_code"),
-                       "end_date": raw.get("end_date", "")}
+        limits = usage_limits(key)
+        budgets = limits.get("budgets", [])
+        resets = ""
+        resets_at = limits.get("resets_at")
+        if resets_at:
+            resets = datetime.fromisoformat(resets_at).astimezone().strftime("%d %b %Y %H:%M")
+        data: Quota = {"pct": max((b.get("used_percent", 0.0) for b in budgets), default=0.0),
+                       "budgets": budgets, "resets": resets}
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         with open(cache, "w") as f:
             json.dump(data, f)
@@ -225,19 +273,17 @@ def waybar() -> None:
     text = f"{human(day_tokens)} · ctx {human(avg)}"
     css = "active" if day else "idle"
     if q:
-        pct = 100 * q["total"]["amount"] / MONTHLY_BUDGET
-        text += f" · {money(q['total'])}"
-        line = f"API {q['month']} : {money(q['total'])} spent, {pct:.0f}% of the {MONTHLY_BUDGET:g} {q['total']['currency']} monthly budget"
-        vibe_code = q.get("vibe_code")
-        if vibe_code:
-            line += f" (vibe_code {money(vibe_code)})"
-        end_date = q.get("end_date")
-        if end_date:
-            line += f" · resets {end_date}"
-        lines.append(line)
-        if pct >= CRITICAL_PCT:
+        text += f" · {q['pct']:.1f}%"
+        lines.append(f"API quota (MCP get_usage_limits) : {q['pct']:.1f}% of the plan used")
+        for b in q["budgets"]:
+            when = b.get("when_exhausted")
+            extra = f", {when} when exhausted" if when else ""
+            lines.append(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%{extra}")
+        if q["resets"]:
+            lines.append(f"  resets {q['resets']}")
+        if q["pct"] >= CRITICAL_PCT:
             css = "critical"
-        elif pct >= WARNING_PCT:
+        elif q["pct"] >= WARNING_PCT:
             css = "warning"
     lines.append("Click : the usage report")
     tooltip = "\n".join(lines)
@@ -263,16 +309,13 @@ def report() -> None:
         print("No llm call in the last 7 days")
     q = quota()
     if q:
-        pct = 100 * q["total"]["amount"] / MONTHLY_BUDGET
-        print(f"\nMistral API (admin usage, {q['month']}) : {money(q['total'])} spent, {pct:.0f}% of the {MONTHLY_BUDGET:g} {q['total']['currency']} monthly budget")
-        end_date = q.get("end_date")
-        if end_date:
-            print(f"  resets {end_date}")
-        vibe_code = q.get("vibe_code")
-        if vibe_code:
-            print(f"  of which vibe_code : {money(vibe_code)}")
+        print(f"\nMistral plan quota (MCP get_usage_limits) : {q['pct']:.1f}% used")
+        for b in q["budgets"]:
+            print(f"  {b.get('product', '?')} : {b.get('used_percent', 0.0):.1f}%")
+        if q["resets"]:
+            print(f"  resets {q['resets']}")
     else:
-        print(f"\nNo quota from the Mistral API (admin key missing/rejected in {KEY_FILE}, or offline) : only the local logs above")
+        print(f"\nNo quota from the Mistral API (key missing/rejected in {KEY_FILE}, or offline) : only the local logs above")
     print("\nGoal : the average context per request goes down (compact, handoff, new session).")
 
 

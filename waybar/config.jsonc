@@ -71,7 +71,7 @@
         "on-click": "swaymsg '[app_id=io.missioncenter.MissionCenter] focus' || mission-center"
     },
     // Vibe : tokens of the last 24 h and avg context per request of the week, from the local session logs
-    // (my_script vibe_usage ; + the monthly spend of /v1/admin/usage with the admin key in ~/.config/my_script/mistral_api_key).
+    // (my_script vibe_usage ; + the plan quota of the MCP get_usage_limits tool with the key in ~/.config/my_script/mistral_api_key).
     // Drawer : only the icon in the bar, hover for the numbers (the tooltip has the details)
     "group/vibe": {
         "orientation": "inherit",
