@@ -2,7 +2,8 @@
 # monthly spend of the admin usage API when an admin key is in ~/.config/my_script/mistral_api_key (read only,
 # never copied ; the /v1/admin/* endpoints reject a personal key, and Vibe has no 5 h block like Claude's
 # /usage : the bar shows rolling windows, not a plan %).
-# Usage : my_script vibe_usage        : waybar json (tokens of the last 24 h, avg context per request of the week)
+# Usage : my_script vibe_usage        : waybar json (tokens of the last 24 h, avg context per request of the week,
+#                                       + the monthly spend of the API quota, colored against MONTHLY_BUDGET)
 #         my_script vibe_usage report : the last 7 days, per day + per model + context per request + the API quota
 # The journal records carry no timestamp : each journal file's mtime is used for the calls it holds
 # (written continuously while a session runs, so day buckets stay right).
@@ -22,6 +23,11 @@ KEY_FILE = os.path.expanduser("~/.config/my_script/mistral_api_key")
 QUOTA_URL = "https://api.mistral.ai/v1/admin/usage"  # monthly spend, needs an admin key (a personal key gets a 403)
 DAY = timedelta(hours=24)
 WEEK = timedelta(days=7)
+# the bar colors of the quota : warning from WARNING_PCT, critical from CRITICAL_PCT of MONTHLY_BUDGET
+# (edit to your own monthly spend limit, in the currency of the API response)
+MONTHLY_BUDGET = 20.0
+WARNING_PCT = 70
+CRITICAL_PCT = 90
 
 
 class Usage(TypedDict, total=False):
@@ -83,6 +89,7 @@ class Quota(TypedDict):
     month: str
     total: Money
     vibe_code: NotRequired[Money | None]
+    end_date: NotRequired[str]  # when the monthly usage resets
 
 
 def read_entries(since: datetime) -> list[Entry]:
@@ -188,7 +195,8 @@ def quota() -> Quota | None:
         with cast(HTTPResponse, urllib.request.urlopen(request, timeout=5)) as response:
             raw = cast(AdminUsage, json.load(response))
         data: Quota = {"month": f"{now:%Y-%m}", "total": raw["total"],
-                       "vibe_code": raw.get("by_category", {}).get("vibe_code")}
+                       "vibe_code": raw.get("by_category", {}).get("vibe_code"),
+                       "end_date": raw.get("end_date", "")}
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         with open(cache, "w") as f:
             json.dump(data, f)
@@ -214,16 +222,26 @@ def waybar() -> None:
         f"7 d : avg context per request {human(avg)}{top}",
     ]
     q = quota()
+    text = f"{human(day_tokens)} · ctx {human(avg)}"
+    css = "active" if day else "idle"
     if q:
-        line = f"API {q['month']} : {money(q['total'])} spent"
+        pct = 100 * q["total"]["amount"] / MONTHLY_BUDGET
+        text += f" · {money(q['total'])}"
+        line = f"API {q['month']} : {money(q['total'])} spent, {pct:.0f}% of the {MONTHLY_BUDGET:g} {q['total']['currency']} monthly budget"
         vibe_code = q.get("vibe_code")
         if vibe_code:
             line += f" (vibe_code {money(vibe_code)})"
+        end_date = q.get("end_date")
+        if end_date:
+            line += f" · resets {end_date}"
         lines.append(line)
+        if pct >= CRITICAL_PCT:
+            css = "critical"
+        elif pct >= WARNING_PCT:
+            css = "warning"
     lines.append("Click : the usage report")
     tooltip = "\n".join(lines)
-    css = "active" if day else "idle"
-    emit({"text": f"{ICON} {human(day_tokens)} · ctx {human(avg)}", "class": css, "tooltip": tooltip})
+    emit({"text": f"{ICON} {text}", "class": css, "tooltip": tooltip})
 
 
 def report() -> None:
@@ -245,7 +263,11 @@ def report() -> None:
         print("No llm call in the last 7 days")
     q = quota()
     if q:
-        print(f"\nMistral API (admin usage, {q['month']}) : {money(q['total'])} spent")
+        pct = 100 * q["total"]["amount"] / MONTHLY_BUDGET
+        print(f"\nMistral API (admin usage, {q['month']}) : {money(q['total'])} spent, {pct:.0f}% of the {MONTHLY_BUDGET:g} {q['total']['currency']} monthly budget")
+        end_date = q.get("end_date")
+        if end_date:
+            print(f"  resets {end_date}")
         vibe_code = q.get("vibe_code")
         if vibe_code:
             print(f"  of which vibe_code : {money(vibe_code)}")
