@@ -9,7 +9,7 @@
     "spacing": 6,
 
     "modules-left": ["sway/workspaces", "sway/mode", "sway/window"],
-    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/claude", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
+    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/vibe", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
 
     "sway/workspaces": {
         "disable-scroll": true
