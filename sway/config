@@ -1,5 +1,5 @@
 # sway config : the part shared with i3 is ~/.config/i3/common.conf (same syntax), this file has the Wayland specific part.
-# Linked as ~/.config/sway by install.sh. Check : sway --validate ; reload : $mod+Shift+c
+# Linked as ~/.config/sway by install.sh. Check : sway --validate ; reload : $mod+Shift+r
 
 # ------------------ variables (set here : the ones of an included file aren't visible in this file) ------------------
 set $mod Mod4
@@ -40,7 +40,9 @@ bindsym $mod+y mode "layout"
 
 # ------------------ bar ------------------
 bar {
-    swaybar_command waybar
+    # a reload re-runs swaybar_command without stopping the previous bar : kill it first, else a second
+    # waybar spawns on each reload (-x : match the process name only, never the shell running this line)
+    swaybar_command pkill -x waybar; sleep 0.3; waybar
 }
 
 # ------------------ session ------------------
@@ -73,7 +75,7 @@ bindsym Print exec grim -g "$(slurp)" - | wl-copy && notify-send "Screenshot" "c
 bindsym $mod+Mod1+r exec python3 $i3_config_folder/rearrange_workspaces.py
 
 # reload the configuration file (the kanshi profile is re-applied by the exec_always above)
-bindsym $mod+Shift+c reload
+bindsym $mod+Shift+r reload
 # exit sway
 bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit sway ? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
