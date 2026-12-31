@@ -67,8 +67,8 @@ window#waybar {
 #network,
 #bluetooth,
 #custom-system,
-#custom-claude,
-#custom-claude-short,
+#custom-vibe,
+#custom-vibe-short,
 #memory,
 #cpu,
 #temperature,
@@ -90,17 +90,17 @@ window#waybar {
     padding-right: 12px;
 }
 
-/* drawers (system, time, claude) : while open, the whole group (the icon and the revealed modules) is one rounded pill
+/* drawers (system, time, vibe) : while open, the whole group (the icon and the revealed modules) is one rounded pill
    on a lighter background with an orange underline, so it is clear where it stops */
 #system,
-#claude,
+#vibe,
 #time {
     border-radius: 8px;
     border-bottom: 2px solid transparent;
 }
 
 #system:hover,
-#claude:hover,
+#vibe:hover,
 #time:hover {
     background-color: @background-alt;
     border-bottom-color: @primary;
@@ -110,21 +110,21 @@ window#waybar {
     background-color: @background-alt;
 }
 
-/* Claude : dimmed when no block is running */
-#custom-claude.idle,
-#custom-claude-short.idle {
+/* Vibe : dimmed when no llm call in the last 24 h */
+#custom-vibe.idle,
+#custom-vibe-short.idle {
     opacity: 0.5;
 }
 
 /* states */
-#custom-claude.warning,
-#custom-claude-short.warning,
+#custom-vibe.warning,
+#custom-vibe-short.warning,
 #battery.warning {
     color: @secondary;
 }
 
-#custom-claude.critical,
-#custom-claude-short.critical,
+#custom-vibe.critical,
+#custom-vibe-short.critical,
 #battery.critical,
 #temperature.critical,
 #disk.critical {
