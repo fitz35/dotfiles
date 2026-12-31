@@ -40,9 +40,9 @@ bindsym $mod+y mode "layout"
 
 # ------------------ bar ------------------
 bar {
-    # a reload re-runs swaybar_command without stopping the previous bar : kill it first, else a second
-    # waybar spawns on each reload (-x : match the process name only, never the shell running this line)
-    swaybar_command pkill -x waybar; sleep 0.3; waybar
+    # a reload re-runs swaybar_command without stopping the previous bar : the script kills it first, else a
+    # second waybar spawns on each reload (sway execs swaybar_command without a shell : no ";" here)
+    swaybar_command /home/clahoche/.config/sway/waybar.sh
 }
 
 # ------------------ session ------------------
