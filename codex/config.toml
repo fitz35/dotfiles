@@ -1,0 +1,25 @@
+# Codex settings, copied to ~/.codex/config.toml by install.sh only if absent (Codex writes local project
+# paths into it, and the repository is public) : after a change here, copy it by hand.
+
+# the sandbox of the workspace, plus what worktrees and Nix need
+default_permissions = "dev"
+
+[permissions.dev]
+description = "Workspace, git worktrees and Nix"
+extends = ":workspace"
+
+[permissions.dev.filesystem]
+"~/Documents/github/worktrees" = "write"
+"~/.cache/nix" = "write"
+
+# .git is read-only by default : no branch, commit or worktree without it (hooks become writable too)
+[permissions.dev.filesystem.":workspace_roots"]
+".git" = "write"
+
+# needed to reach the Nix daemon : without it the socket is refused. It also opens internet access to the
+# commands (tested with codex 0.180.0 : the network_proxy feature blocks the socket)
+[permissions.dev.network]
+enabled = true
+
+[permissions.dev.network.unix_sockets]
+"/nix/var/nix/daemon-socket/socket" = "allow"

@@ -46,6 +46,10 @@ link claude/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 link claude/settings.json "$HOME/.claude/settings.json"
 link claude/hooks "$HOME/.claude/hooks"
 
+# Codex : global rules ; the settings are copied, not linked : Codex writes local project paths into them
+link codex/AGENTS.md "$HOME/.codex/AGENTS.md"
+cp -n "$repo_dir/codex/config.toml" "$HOME/.codex/config.toml"
+
 for font in "$repo_dir"/fonts/*.ttf; do
     link "fonts/$(basename "$font")" "$HOME/.fonts/$(basename "$font")"
 done

@@ -16,6 +16,7 @@ Work in progress : [PLAN.md](PLAN.md) (my_script merged here, Inria VPN in Netwo
 | `fonts/`, `greenclip/`, `dunst/`, `zed/`, `flameshot/` | custom font, clipboard manager config, notifications style, zed (with the VS Code look), flameshot (grim adapter) |
 | `ssh/` | ssh hosts (the private ones stay local) |
 | `claude/` | Claude Code : global `CLAUDE.md` (token hygiene), `settings.json` (model, effort), the Stop hook reminding to open a new agent window above 100k tokens of context |
+| `codex/` | Codex : global `AGENTS.md` (act without restating, where worktrees go), `config.toml` (sandbox profile for worktrees and Nix, copied) |
 | `nix/` | dev shells (python, swh mining) |
 | `install.sh` | links the home configuration in `~` |
 
