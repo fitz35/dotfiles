@@ -69,6 +69,8 @@ window#waybar {
 #custom-system,
 #custom-claude,
 #custom-claude-short,
+#custom-chatgpt,
+#custom-chatgpt-short,
 #memory,
 #cpu,
 #temperature,
@@ -90,10 +92,11 @@ window#waybar {
     padding-right: 12px;
 }
 
-/* drawers (system, time, claude) : while open, the whole group (the icon and the revealed modules) is one rounded pill
+/* drawers (system, time, claude, chatgpt) : while open, the whole group (the icon and the revealed modules) is one rounded pill
    on a lighter background with an orange underline, so it is clear where it stops */
 #system,
 #claude,
+#chatgpt,
 #time {
     border-radius: 8px;
     border-bottom: 2px solid transparent;
@@ -101,6 +104,7 @@ window#waybar {
 
 #system:hover,
 #claude:hover,
+#chatgpt:hover,
 #time:hover {
     background-color: @background-alt;
     border-bottom-color: @primary;
@@ -110,21 +114,27 @@ window#waybar {
     background-color: @background-alt;
 }
 
-/* Claude : dimmed when no block is running */
+/* Claude : dimmed when no block is running ; ChatGPT : when no usage is known */
 #custom-claude.idle,
-#custom-claude-short.idle {
+#custom-claude-short.idle,
+#custom-chatgpt.idle,
+#custom-chatgpt-short.idle {
     opacity: 0.5;
 }
 
 /* states */
 #custom-claude.warning,
 #custom-claude-short.warning,
+#custom-chatgpt.warning,
+#custom-chatgpt-short.warning,
 #battery.warning {
     color: @secondary;
 }
 
 #custom-claude.critical,
 #custom-claude-short.critical,
+#custom-chatgpt.critical,
+#custom-chatgpt-short.critical,
 #battery.critical,
 #temperature.critical,
 #disk.critical {

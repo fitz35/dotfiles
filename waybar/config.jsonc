@@ -9,7 +9,7 @@
     "spacing": 6,
 
     "modules-left": ["sway/workspaces", "sway/mode", "sway/window"],
-    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/claude", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
+    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/claude", "group/chatgpt", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
 
     "sway/workspaces": {
         "disable-scroll": true
@@ -89,6 +89,25 @@
         "return-type": "json",
         "interval": 60,
         "on-click": "kitty --hold my_script claude_usage report"
+    },
+    // ChatGPT (Codex) : % of each window of the plan (5 h, week) and the time left before the first reset
+    // (my_script chatgpt_usage ; falls back to the last known values when offline). Same drawer as Claude
+    "group/chatgpt": {
+        "orientation": "inherit",
+        "drawer": { "transition-duration": 300, "children-class": "drawer-child", "transition-left-to-right": false },
+        "modules": ["custom/chatgpt-short", "custom/chatgpt"]
+    },
+    "custom/chatgpt-short": {
+        "exec": "my_script chatgpt_usage short",
+        "return-type": "json",
+        "interval": 60,
+        "on-click": "kitty --hold my_script chatgpt_usage report"
+    },
+    "custom/chatgpt": {
+        "exec": "my_script chatgpt_usage",
+        "return-type": "json",
+        "interval": 60,
+        "on-click": "kitty --hold my_script chatgpt_usage report"
     },
     "memory": {
         "format": "\udb80\udf5b {percentage}%"

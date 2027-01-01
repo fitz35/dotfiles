@@ -18,6 +18,11 @@
     "use_new_terminal": true
   },
   {
+    "label": "chatgpt : codex usage report",
+    "command": "my_script chatgpt_usage report",
+    "use_new_terminal": true
+  },
+  {
     "label": "disk : clean up / (my_script clean)",
     "command": "my_script clean",
     "use_new_terminal": true
