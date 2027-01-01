@@ -20,7 +20,6 @@
       "Bash(git log *)",
       "Bash(ls *)",
       "Bash(grep *)",
-      "Bash(cat *)",
       "Bash(bash -n *)"
     ],
     "deny": [
