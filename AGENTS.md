@@ -1,4 +1,4 @@
-# Dotfiles : notes for the coding agent (Vibe)
+# Dotfiles : notes for the coding agents
 
 Read [README.md](README.md) for the layout (one row per folder) and [PLAN.md](PLAN.md) for the work in progress.
 
@@ -11,7 +11,7 @@ Read [README.md](README.md) for the layout (one row per folder) and [PLAN.md](PL
 
 ## Rules
 - The repository is public : never commit the wifi certificates, the NAS address / Tailscale name / shares, the `nas` ssh hosts, or touch the hashed password. Check the diff before each commit.
-- Nerd Font icons : write them as `\\u` escapes (raw private-use characters get dropped when a file is written).
+- Nerd Font icons : write them as `\u` escapes (raw private-use characters get dropped when a file is written).
 - On NixOS the process names are often `.<name>-wrapped` : use `pgrep -f`.
 - Comments explain the why, in English, with a space before `:` like the existing ones.
 - Commit messages : `<area> : <what changed>` (e.g. `waybar : ...`, `zed : ...`), one commit per topic.
