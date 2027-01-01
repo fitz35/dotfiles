@@ -9,7 +9,7 @@
     "spacing": 6,
 
     "modules-left": ["sway/workspaces", "sway/mode", "sway/window"],
-    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/vibe", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
+    "modules-right": ["mpris", "pulseaudio", "backlight", "battery", "network", "bluetooth", "group/claude", "group/system", "disk#alert", "group/time", "tray", "custom/power"],
 
     "sway/workspaces": {
         "disable-scroll": true
@@ -70,26 +70,25 @@
         "tooltip-format": "System : hover to show the memory, CPU, temperature and / disk usage\nClick : Mission Center",
         "on-click": "swaymsg '[app_id=io.missioncenter.MissionCenter] focus' || mission-center"
     },
-    // Vibe : tokens of the last 24 h and avg context per request of the week, from the local session logs
-    // (my_script vibe_usage ; + the plan quota of the MCP get_usage_limits tool with the key in ~/.config/my_script/mistral_api_key,
-    // + the hard weekly token cap in ~/.config/my_script/vibe_caps.json and the quota-window pace warning).
-    // Drawer : only the icon in the bar, hover for the numbers (the tooltip has the details)
-    "group/vibe": {
+    // Claude Code : real % of the 5 h block and of the week (as /usage) and the time left before the reset
+    // (my_script claude_usage ; falls back to an estimate from the local logs when offline).
+    // Drawer : only the icon in the bar, hover for the 5 h %, the week % and the reset (the tooltip has the details)
+    "group/claude": {
         "orientation": "inherit",
         "drawer": { "transition-duration": 300, "children-class": "drawer-child", "transition-left-to-right": false },
-        "modules": ["custom/vibe-short", "custom/vibe"]
+        "modules": ["custom/claude-short", "custom/claude"]
     },
-    "custom/vibe-short": {
-        "exec": "my_script vibe_usage short",
+    "custom/claude-short": {
+        "exec": "my_script claude_usage short",
         "return-type": "json",
         "interval": 60,
-        "on-click": "kitty --hold my_script vibe_usage report"
+        "on-click": "kitty --hold my_script claude_usage report"
     },
-    "custom/vibe": {
-        "exec": "my_script vibe_usage",
+    "custom/claude": {
+        "exec": "my_script claude_usage",
         "return-type": "json",
         "interval": 60,
-        "on-click": "kitty --hold my_script vibe_usage report"
+        "on-click": "kitty --hold my_script claude_usage report"
     },
     "memory": {
         "format": "\udb80\udf5b {percentage}%"
